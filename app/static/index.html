@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>IT Help Desk Triage &amp; RAG Assistant</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Sidebar Navigation -->
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-icon">IT</div>
+        <div>
+          <div class="brand-title">OpsDesk AI</div>
+          <div class="brand-sub">Triage &amp; RAG Console</div>
+        </div>
+      </div>
+
+      <nav class="nav">
+        <button class="nav-item active" data-view="triage">
+          <span class="nav-dot"></span>
+          <span>Ticket Triage</span>
+        </button>
+        <button class="nav-item" data-view="rag">
+          <span class="nav-dot"></span>
+          <span>RAG Knowledge Chat</span>
+        </button>
+        <button class="nav-item" data-view="queue">
+          <span class="nav-dot"></span>
+          <span>Ticket Queue</span>
+          <span class="badge badge-muted" id="nav-open-count">0</span>
+        </button>
+        <button class="nav-item" data-view="kb">
+          <span class="nav-dot"></span>
+          <span>Knowledge Base &amp; ML</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="status-pill" id="llm-status-pill">
+          <span class="pulse-dot"></span>
+          <span id="llm-provider-label">Checking backend...</span>
+        </div>
+        <div class="meta-row">
+          <span>KB Indexed</span>
+          <strong id="sidebar-kb-stats">—</strong>
+        </div>
+        <div class="meta-row">
+          <span>Category CV Acc</span>
+          <strong id="sidebar-model-acc">—</strong>
+        </div>
+        <a class="docs-link" href="/docs" target="_blank" rel="noopener">OpenAPI / Swagger &rarr;</a>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main">
+      <!-- View 1: Ticket Triage -->
+      <section class="view active" id="view-triage">
+        <header class="view-header">
+          <div>
+            <h1>Intelligent Ticket Triage</h1>
+            <p class="subtitle">Predict category, priority, routing team &amp; SLA with scikit-learn ML, then draft a KB-grounded resolution.</p>
+          </div>
+          <div class="preset-group">
+            <span class="preset-label">Quick Demo:</span>
+            <button class="chip" data-preset="vpn">VPN Error 691</button>
+            <button class="chip chip-danger" data-preset="phishing">Phishing Click (P1)</button>
+            <button class="chip" data-preset="bitlocker">BitLocker Prompt</button>
+            <button class="chip" data-preset="battery">Swollen Battery</button>
+            <button class="chip" data-preset="license">Adobe License</button>
+          </div>
+        </header>
+
+        <div class="grid-two">
+          <!-- Intake Form -->
+          <div class="card">
+            <h2 class="card-title">Incoming Support Ticket</h2>
+            <form id="triage-form">
+              <div class="field">
+                <label for="triage-requester">Requester Email</label>
+                <input id="triage-requester" type="email" value="alex.morgan@corp.example.com" required />
+              </div>
+              <div class="field">
+                <label for="triage-subject">Subject</label>
+                <input id="triage-subject" type="text" placeholder="e.g., GlobalProtect VPN Error 691 authentication failed" required />
+              </div>
+              <div class="field">
+                <label for="triage-description">Description</label>
+                <textarea id="triage-description" rows="6" placeholder="Describe symptoms, error codes, impact, affected users, and steps tried..." required></textarea>
+              </div>
+              <div class="checkbox-row">
+                <label class="checkbox-label">
+                  <input type="checkbox" id="triage-include-rag" checked />
+                  <span>Generate RAG-grounded resolution</span>
+                </label>
+                <label class="checkbox-label">
+                  <input type="checkbox" id="triage-save-queue" checked />
+                  <span>Save to Ticket Queue</span>
+                </label>
+              </div>
+              <div class="form-actions">
+                <button type="submit" class="btn btn-primary" id="triage-submit-btn">Analyze &amp; Triage Ticket</button>
+                <button type="button" class="btn btn-ghost" id="triage-clear-btn">Clear</button>
+              </div>
+            </form>
+          </div>
+
+          <!-- Prediction Output -->
+          <div class="card" id="triage-output-card">
+            <div class="empty-state" id="triage-empty">
+              <div class="empty-icon">&#9889;</div>
+              <h3>Ready to Triage</h3>
+              <p>Enter a support ticket or select one of the quick demo scenarios above to run ML classification + RAG resolution.</p>
+            </div>
+
+            <div id="triage-result" class="hidden">
+              <div class="result-top">
+                <div class="result-id-row">
+                  <span class="badge badge-info" id="res-ticket-id">Draft</span>
+                  <span class="muted-text" id="res-latency"></span>
+                </div>
+                <div class="priority-badge" id="res-priority">P3 - Medium</div>
+              </div>
+
+              <div class="alert-banner hidden" id="res-escalation-banner">
+                <strong>AUTO-ESCALATION TRIGGERED</strong>
+                <p id="res-escalation-reason"></p>
+              </div>
+
+              <div class="kpi-strip">
+                <div class="kpi-box">
+                  <div class="kpi-label">Category</div>
+                  <div class="kpi-value" id="res-category">—</div>
+                  <div class="kpi-sub" id="res-cat-conf">—</div>
+                </div>
+                <div class="kpi-box">
+                  <div class="kpi-label">Routing Team</div>
+                  <div class="kpi-value" id="res-team">—</div>
+                  <div class="kpi-sub" id="res-team-conf">—</div>
+                </div>
+                <div class="kpi-box">
+                  <div class="kpi-label">First Response SLA</div>
+                  <div class="kpi-value" id="res-sla-resp">—</div>
+                  <div class="kpi-sub" id="res-sla-res">—</div>
+                </div>
+              </div>
+
+              <div class="sub-block">
+                <div class="sub-title">Model Explainability — Top Predictive Signals</div>
+                <div class="signal-chips" id="res-signals"></div>
+              </div>
+
+              <div class="sub-block">
+                <div class="sub-title">Confidence Distribution (Category)</div>
+                <div id="res-prob-bars" class="prob-bars"></div>
+              </div>
+
+              <div class="sub-block" id="res-rag-block">
+                <div class="sub-title-row">
+                  <span class="sub-title">RAG-Grounded Suggested Resolution</span>
+                  <span class="badge badge-muted" id="res-llm-badge">—</span>
+                </div>
+                <div class="markdown-body" id="res-resolution"></div>
+              </div>
+
+              <div class="sub-block" id="res-citations-block">
+                <div class="sub-title">Cited Knowledge Base Sources</div>
+                <div id="res-citations" class="citations-list"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- View 2: RAG Knowledge Chat -->
+      <section class="view" id="view-rag">
+        <header class="view-header">
+          <div>
+            <h1>RAG Knowledge Base Assistant</h1>
+            <p class="subtitle">Ask IT troubleshooting, security, or policy questions grounded strictly in your indexed SOPs with source citations.</p>
+          </div>
+        </header>
+
+        <div class="card rag-card">
+          <div class="starter-prompts">
+            <button class="chip" data-rag-q="How do I fix GlobalProtect VPN Error 691 and split-tunnel DNS issues?">VPN Error 691 &amp; DNS</button>
+            <button class="chip" data-rag-q="What identity verification is required before resetting Okta MFA on a new phone?">Okta MFA Reset Policy</button>
+            <button class="chip" data-rag-q="What steps must be taken if an employee clicked a phishing link and entered their password?">Phishing Click Containment</button>
+            <button class="chip" data-rag-q="How do I get Adobe Creative Cloud or temporary local admin rights on Windows 11?">Software &amp; Local Admin</button>
+            <button class="chip" data-rag-q="What are the P1 and P2 SLA response and resolution targets?">SLA Matrix</button>
+          </div>
+
+          <div class="chat-feed" id="rag-chat-feed">
+            <div class="chat-msg assistant">
+              <div class="chat-bubble">
+                <strong>IT Knowledge Assistant</strong>
+                <p>Ask any question about corporate SOPs, troubleshooting runbooks, security containment, or SLA policies. Every answer cites its exact source section.</p>
+              </div>
+            </div>
+          </div>
+
+          <form id="rag-form" class="chat-input-bar">
+            <input id="rag-input" type="text" placeholder="Ask a question (e.g., How do I resolve BitLocker recovery prompts or Outlook OST errors?)..." required />
+            <select id="rag-topk" title="Sources to retrieve">
+              <option value="3">Top 3</option>
+              <option value="4" selected>Top 4</option>
+              <option value="6">Top 6</option>
+            </select>
+            <button type="submit" class="btn btn-primary" id="rag-submit-btn">Ask KB</button>
+          </form>
+        </div>
+      </section>
+
+      <!-- View 3: Ticket Queue -->
+      <section class="view" id="view-queue">
+        <header class="view-header">
+          <div>
+            <h1>Ticket Queue</h1>
+            <p class="subtitle">Live SQLite queue of triaged tickets with SLA tracking and status workflows.</p>
+          </div>
+          <div class="filter-bar">
+            <select id="filter-status">
+              <option value="">All Statuses</option>
+              <option value="Open">Open</option>
+              <option value="Escalated">Escalated</option>
+              <option value="In Progress">In Progress</option>
+              <option value="Resolved">Resolved</option>
+            </select>
+            <select id="filter-priority">
+              <option value="">All Priorities</option>
+              <option value="P1 - Critical">P1 - Critical</option>
+              <option value="P2 - High">P2 - High</option>
+              <option value="P3 - Medium">P3 - Medium</option>
+              <option value="P4 - Low">P4 - Low</option>
+            </select>
+            <button class="btn btn-ghost" id="refresh-queue-btn">Refresh</button>
+          </div>
+        </header>
+
+        <div class="card">
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Ticket</th>
+                  <th>Subject &amp; Requester</th>
+                  <th>Category / Team</th>
+                  <th>Priority &amp; SLA</th>
+                  <th>Status</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="queue-tbody">
+                <tr><td colspan="6" class="empty-cell">No tickets in queue yet. Triage a ticket to populate the queue.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Ticket Detail Drawer -->
+        <div class="card hidden" id="ticket-detail-card" style="margin-top: 16px;">
+          <div class="sub-title-row">
+            <h2 class="card-title" id="detail-title">Ticket Details</h2>
+            <button class="btn btn-ghost btn-sm" id="close-detail-btn">Close</button>
+          </div>
+          <p class="muted-text" id="detail-meta"></p>
+          <div class="sub-block">
+            <div class="sub-title">Description</div>
+            <p id="detail-description"></p>
+          </div>
+          <div class="sub-block">
+            <div class="sub-title">RAG Suggested Resolution</div>
+            <div class="markdown-body" id="detail-resolution"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- View 4: Knowledge Base & ML Models -->
+      <section class="view" id="view-kb">
+        <header class="view-header">
+          <div>
+            <h1>Knowledge Base &amp; ML Models</h1>
+            <p class="subtitle">Upload custom IT SOPs (.md, .txt, .pdf) for instant RAG indexing and inspect or retrain scikit-learn triage models.</p>
+          </div>
+        </header>
+
+        <div class="grid-two">
+          <!-- KB Upload & List -->
+          <div class="card">
+            <div class="sub-title-row">
+              <h2 class="card-title">Knowledge Base Documents</h2>
+              <button class="btn btn-ghost btn-sm" id="reindex-kb-btn">Rebuild RAG Index</button>
+            </div>
+
+            <form id="kb-upload-form" class="upload-zone">
+              <input type="file" id="kb-file-input" accept=".md,.markdown,.txt,.pdf" required />
+              <div class="upload-hint">Upload custom runbooks, SOPs, or FAQs (<strong>.md</strong>, <strong>.txt</strong>, <strong>.pdf</strong> — max 10 MB)</div>
+              <button type="submit" class="btn btn-primary btn-sm" id="kb-upload-btn">Upload &amp; Index Document</button>
+            </form>
+            <div id="kb-upload-msg" class="toast-inline hidden"></div>
+
+            <div class="table-wrap" style="margin-top: 16px;">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Document</th>
+                    <th>Chunks</th>
+                    <th>Type</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody id="kb-docs-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- ML Model Metrics -->
+          <div class="card">
+            <div class="sub-title-row">
+              <h2 class="card-title">Triage ML Model Telemetry</h2>
+              <button class="btn btn-primary btn-sm" id="retrain-btn">Retrain Models</button>
+            </div>
+            <p class="muted-text" id="ml-meta-line">Loading model metrics...</p>
+            <div id="ml-metrics-grid" class="ml-metrics-grid"></div>
+            <div id="retrain-msg" class="toast-inline hidden"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

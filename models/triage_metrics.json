@@ -1,0 +1,89 @@
+{
+  "trained_at": "2026-11-26T21:04:51.888521+00:00",
+  "dataset_path": "C:\\Users\\er9in\\Documents\\GitHub\\Intelligent-IT-Help-Desk-Triage-RAG-Assistant\\data\\tickets\\historical_tickets.csv",
+  "sample_count": 180,
+  "cv_folds": 5,
+  "tasks": {
+    "category": {
+      "accuracy": 0.8222,
+      "macro_f1": 0.8216,
+      "weighted_f1": 0.8216,
+      "classes": [
+        "Email & Collaboration",
+        "Hardware & Endpoint",
+        "Identity & Access",
+        "Network & VPN",
+        "Security Incident",
+        "Software & Licensing"
+      ],
+      "class_counts": {
+        "Email & Collaboration": 30,
+        "Hardware & Endpoint": 30,
+        "Identity & Access": 30,
+        "Network & VPN": 30,
+        "Security Incident": 30,
+        "Software & Licensing": 30
+      },
+      "per_class_f1": {
+        "Email & Collaboration": 0.8525,
+        "Hardware & Endpoint": 0.8,
+        "Identity & Access": 0.7667,
+        "Network & VPN": 0.9333,
+        "Security Incident": 0.7636,
+        "Software & Licensing": 0.8136
+      }
+    },
+    "priority": {
+      "accuracy": 0.9278,
+      "macro_f1": 0.9264,
+      "weighted_f1": 0.9277,
+      "classes": [
+        "P1 - Critical",
+        "P2 - High",
+        "P3 - Medium",
+        "P4 - Low"
+      ],
+      "class_counts": {
+        "P1 - Critical": 26,
+        "P2 - High": 45,
+        "P3 - Medium": 67,
+        "P4 - Low": 42
+      },
+      "per_class_f1": {
+        "P1 - Critical": 0.902,
+        "P2 - High": 0.9048,
+        "P3 - Medium": 0.9231,
+        "P4 - Low": 0.9756
+      }
+    },
+    "team": {
+      "accuracy": 0.8222,
+      "macro_f1": 0.8216,
+      "weighted_f1": 0.8216,
+      "classes": [
+        "Collaboration & Productivity",
+        "Endpoint & Workplace Support",
+        "Enterprise Applications",
+        "Identity & Access Management",
+        "Network Engineering",
+        "Security Operations Center"
+      ],
+      "class_counts": {
+        "Collaboration & Productivity": 30,
+        "Endpoint & Workplace Support": 30,
+        "Enterprise Applications": 30,
+        "Identity & Access Management": 30,
+        "Network Engineering": 30,
+        "Security Operations Center": 30
+      },
+      "per_class_f1": {
+        "Collaboration & Productivity": 0.8525,
+        "Endpoint & Workplace Support": 0.8,
+        "Enterprise Applications": 0.8136,
+        "Identity & Access Management": 0.7667,
+        "Network Engineering": 0.9333,
+        "Security Operations Center": 0.7636
+      }
+    }
+  }
+}

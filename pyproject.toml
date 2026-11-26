@@ -1,0 +1,27 @@
+[project]
+name = "intelligent-it-help-desk-triage-rag-assistant"
+version = "0.1.0"
+description = "Intelligent IT Help Desk Triage & RAG Assistant combining trainable ML ticket classification with hybrid RAG knowledge-base resolution."
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "fastapi>=0.115.0",
+    "uvicorn[standard]>=0.32.0",
+    "pydantic>=2.9.0",
+    "python-multipart>=0.0.12",
+    "scikit-learn>=1.5.0",
+    "numpy>=1.26.0",
+    "joblib>=1.4.0",
+    "httpx>=0.27.0",
+    "pypdf>=5.0.0",
+    "python-dotenv>=1.0.1",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.3.0",
+]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
